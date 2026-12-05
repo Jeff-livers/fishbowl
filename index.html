@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fishbowl</title>
+  <style>
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Georgia, serif;
+      overflow-x: hidden;
+      background: url("Images/paper.webp") top / 100% auto repeat-y;
+    }
+
+    .pile {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      padding: 60px 20px 100px;
+    }
+
+    .card {
+      position: relative;
+      margin: 8px 10px;
+      perspective: 600px;
+      transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s));
+      transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+
+    .card.lifted {
+      z-index: 1;
+    }
+
+    .card.picked {
+      z-index: 2;
+      transform: translate(var(--x), var(--y)) rotate(calc(var(--r) / 2)) scale(calc(var(--s) * 1.3));
+    }
+
+    .tilt {
+      transform: rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) scale(var(--lift, 1));
+      transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .lifted .tilt {
+      --lift: 1.06;
+      transition-duration: 0.12s;
+    }
+
+    .card img {
+      display: block;
+      width: var(--w);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .lifted img,
+    .picked img {
+      animation: sway 2.4s ease-in-out infinite;
+    }
+
+    @keyframes sway {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      25%      { transform: translateY(-3px) rotate(1.5deg); }
+      75%      { transform: translateY(-1px) rotate(-1.5deg); }
+    }
+
+    @media (max-width: 600px) {
+      .pile {
+        padding: 30px 10px 60px;
+      }
+
+      .card img {
+        width: calc(var(--w) * 0.6);
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="pile"></div>
+
+  <script>
+    const names = [
+      "10-point-buck", "ace-hardware-popcorn", "apple-bottom-jeans", "asmr", "black-flag",
+      "black-mold", "boob-job", "chuck-schumer", "cocaine", "coochie", "delicata-squash",
+      "dictionary", "ding-dong-ditch", "dingleberry", "doobie-brothers", "elf-on-the-shelf",
+      "epic", "factoid", "fedora", "fingernail", "fireworks", "four-loko", "green-bay-packers",
+      "ham", "hand-foot-and-mouth", "headband", "homecoming-kanye-album", "homecoming-the-dance",
+      "iceberg", "immaculate-conception", "inner-thigh", "james", "jason-derulo", "jetta",
+      "jude-bellingham", "kuzco", "little-st-james", "mao-ze-dong", "naughty-list", "new-jersey",
+      "peaks-island", "pizza-party", "ponderosa-pine", "poopy", "ronald-regan", "runny-nose",
+      "sailboat", "saranac-root-beer", "screech", "ski-lift", "sky-diving", "sleep-walking",
+      "soft-light", "split-pea-soup", "spongebob", "stardew-valley", "steam-plant", "stubbed-toe",
+      "the-grinch", "trampoline", "ugly-child", "yo-gabba-gabba"
+    ];
+
+    const pile = document.querySelector(".pile");
+    const rand = (min, max) => Math.random() * (max - min) + min;
+
+    for (let i = names.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [names[i], names[j]] = [names[j], names[i]];
+    }
+
+    for (const name of names) {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.cssText = `
+        --r: ${rand(-22, 22)}deg;
+        --x: ${rand(-35, 35)}px;
+        --y: ${rand(-35, 35)}px;
+        --s: ${rand(0.85, 1.1)};
+        --w: ${rand(180, 240)}px;
+      `;
+      card.innerHTML = `
+        <div class="tilt">
+          <img src="Images/${name}.webp" alt="${name.replaceAll("-", " ")}" loading="lazy" draggable="false">
+        </div>
+      `;
+
+      card.addEventListener("pointermove", e => {
+        if (e.pointerType !== "mouse") return;
+        card.classList.add("lifted");
+        tilt(card, e);
+      });
+
+      card.addEventListener("pointerleave", e => {
+        if (e.pointerType !== "mouse") return;
+        card.classList.remove("lifted");
+        level(card);
+      });
+
+      pile.append(card);
+    }
+
+    // click pops a card up, tap on a phone lifts it
+    document.addEventListener("pointerup", e => {
+      if (e.button !== 0) return;
+
+      const card = e.target.closest(".card");
+      const state = e.pointerType === "mouse" ? "picked" : "lifted";
+
+      for (const other of document.querySelectorAll(`.card.${state}`)) {
+        if (other !== card) putDown(other, state);
+      }
+
+      if (!card) return;
+
+      if (card.classList.contains(state)) {
+        putDown(card, state);
+      } else {
+        card.classList.add(state);
+        tilt(card, e);
+      }
+    });
+
+    function tilt(card, e) {
+      const box = card.getBoundingClientRect();
+      const x = (e.clientX - box.left) / box.width - 0.5;
+      const y = (e.clientY - box.top) / box.height - 0.5;
+      const inner = card.querySelector(".tilt");
+      inner.style.setProperty("--ty", `${x * 24}deg`);
+      inner.style.setProperty("--tx", `${y * -24}deg`);
+    }
+
+    function level(card) {
+      const inner = card.querySelector(".tilt");
+      inner.style.setProperty("--ty", "0deg");
+      inner.style.setProperty("--tx", "0deg");
+    }
+
+    function putDown(card, state) {
+      card.classList.remove(state);
+      if (state === "lifted") level(card);
+    }
+  </script>
+
+</body>
+</html>
