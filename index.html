@@ -18,12 +18,57 @@
       background: url("Images/paper.webp") top / 100% auto repeat-y;
     }
 
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 760px) minmax(0, 1fr);
+      align-items: center;
+      padding: 50px 20px 0;
+    }
+
+    h1 img {
+      display: block;
+      height: auto;
+      margin: 0 auto;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .how-to {
+      width: 55%;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      width: 100%;
+    }
+
+    .side,
     .pile {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       align-items: center;
-      padding: 60px 20px 100px;
+    }
+
+    .side {
+      align-self: stretch;
+      align-content: space-around;
+    }
+
+    .side .card {
+      margin: 4px -15px;
+    }
+
+    .side.left:not(:empty) {
+      padding-right: 140px;
+    }
+
+    .side.right:not(:empty) {
+      padding-left: 140px;
+    }
+
+    .pile {
+      padding: 110px 20px 100px;
     }
 
     .card {
@@ -73,8 +118,16 @@
     }
 
     @media (max-width: 600px) {
+      header {
+        padding: 30px 5% 0;
+      }
+
+      .how-to {
+        width: 60%;
+      }
+
       .pile {
-        padding: 30px 10px 60px;
+        padding: 120px 10px 60px;
       }
 
       .card img {
@@ -85,6 +138,15 @@
   </style>
 </head>
 <body>
+
+  <header>
+    <div class="side left"></div>
+    <h1>
+      <img class="how-to" src="Images/how-to-play.webp" alt="How to Play" width="800" height="205" draggable="false">
+      <img class="title" src="Images/fishbowl.webp" alt="Fishbowl" width="1800" height="820" draggable="false">
+    </h1>
+    <div class="side right"></div>
+  </header>
 
   <div class="pile"></div>
 
@@ -104,6 +166,10 @@
     ];
 
     const pile = document.querySelector(".pile");
+    const left = document.querySelector(".side.left");
+    const right = document.querySelector(".side.right");
+    const heading = document.querySelector("h1");
+    const cards = [];
     const rand = (min, max) => Math.random() * (max - min) + min;
 
     for (let i = names.length - 1; i > 0; i--) {
@@ -139,8 +205,31 @@
         level(card);
       });
 
-      pile.append(card);
+      cards.push(card);
     }
+
+    // fill the space beside the heading with as many cards as fit, the rest go below
+    function deal() {
+      const room = (innerWidth - 40 - heading.offsetWidth) / 2 - 140;
+      const cols = Math.max(0, Math.floor(room / 200));
+      const rows = Math.max(1, Math.floor(heading.offsetHeight / 130));
+      const each = cols * rows;
+
+      cards.forEach((card, i) => {
+        if (i < each) left.append(card);
+        else if (i < each * 2) right.append(card);
+        else pile.append(card);
+      });
+    }
+
+    deal();
+
+    let lastWidth = innerWidth;
+    addEventListener("resize", () => {
+      if (innerWidth === lastWidth) return;
+      lastWidth = innerWidth;
+      deal();
+    });
 
     // click pops a card up, tap on a phone lifts it
     document.addEventListener("pointerup", e => {
